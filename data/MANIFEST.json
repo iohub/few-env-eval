@@ -1,0 +1,253 @@
+{
+  "generated_at": "2026-12-14T12:23:09Z",
+  "offline_run": false,
+  "repo_root": "/Users/ydl/iohub/few-env-eval",
+  "hf_home": "/Users/ydl/iohub/few-env-eval/data/hf-cache",
+  "versions": {
+    "python": "3.10.20",
+    "datasets": "5.2.0",
+    "huggingface_hub": "2.7.0"
+  },
+  "lcb_release": "release_v6",
+  "datasets": {
+    "aime25": {
+      "key": "aime25",
+      "repo_id": "math-ai/aime25",
+      "repo_url": "https://huggingface.co/datasets/math-ai/aime25",
+      "sha": "563bb8404243c5f09de6ec262f2db674fe5bce9b",
+      "license": "apache-2.0",
+      "note": "AIME 2025，raw jsonl（Dataset Viewer 不可用）",
+      "raw_dir": "data/raw/aime25",
+      "files": [
+        {
+          "path": ".gitattributes",
+          "bytes": 2461,
+          "remote_bytes": 2461,
+          "rows": null,
+          "sha256": "e7a120ab07b1bc5b486be249e9fc6c83d59448d0093e1dfebe95d1566d9cafc0"
+        },
+        {
+          "path": "LICENSE",
+          "bytes": 11356,
+          "remote_bytes": 11356,
+          "rows": null,
+          "sha256": "498cdc89653a01fca77c90c94f5deb526398a1d4c0f8b54f0fdb93827dd011a9"
+        },
+        {
+          "path": "README.md",
+          "bytes": 878,
+          "remote_bytes": 878,
+          "rows": null,
+          "sha256": "ea8589560f464f85305edd22e4f5033759561af8040aa59d8b2759b606489c10"
+        },
+        {
+          "path": "test.jsonl",
+          "bytes": 15813,
+          "remote_bytes": 15813,
+          "rows": 30,
+          "sha256": "b4e273c02d3e7fe1b74b59eae768fc8230bfb0f79539890cb56f4361caac0331"
+        }
+      ],
+      "rows_total": 30,
+      "bytes_total": 30508,
+      "prepared_at": "2026-12-14T12:22:53Z"
+    },
+    "gpqa": {
+      "key": "gpqa",
+      "repo_id": "idavidrein/gpqa",
+      "repo_url": "https://huggingface.co/datasets/idavidrein/gpqa",
+      "sha": "83022cefff930aea54f654c0b282e74b9eeda5c6",
+      "license": "cc-by-4.0",
+      "note": "GPQA（gated，需 HF_TOKEN），下载 4 个 csv 全量做审计",
+      "raw_dir": "data/raw/gpqa",
+      "files": [
+        {
+          "path": ".gitattributes",
+          "bytes": 2307,
+          "remote_bytes": 2307,
+          "rows": null,
+          "sha256": "f4e703ea6e44bbebe53aceed2a89c11e40b88b7ae130c480c89860ab805ffc8f"
+        },
+        {
+          "path": "README.md",
+          "bytes": 3141,
+          "remote_bytes": 3141,
+          "rows": null,
+          "sha256": "438b45222c5148b48c9b009014bada9403a965b143ccb3467e6799b876164578"
+        },
+        {
+          "path": "eval.yaml",
+          "bytes": 1560,
+          "remote_bytes": 1560,
+          "rows": null,
+          "sha256": "82e7893b8abdc07245521c9bac204fb802d21054e184bacdae49111d42780a29"
+        },
+        {
+          "path": "license.txt",
+          "bytes": 241,
+          "remote_bytes": 241,
+          "rows": null,
+          "sha256": "c4591c2eba3382b05a60e8437b7f67cc428539acbd7081d3ffe3fa55a98132db"
+        },
+        {
+          "path": "gpqa_diamond.csv",
+          "bytes": 1373492,
+          "remote_bytes": 1373492,
+          "rows": 198,
+          "sha256": "41d1213cd7a4998605a26c2798500652572007161b3a92817ba46b35befcd305"
+        },
+        {
+          "path": "gpqa_main.csv",
+          "bytes": 3214603,
+          "remote_bytes": 3214603,
+          "rows": 448,
+          "sha256": "acdeeac8f622267f2cd727d7d474202ea08dec80f7d3c3593b3ef8644f19b8e3"
+        },
+        {
+          "path": "gpqa_extended.csv",
+          "bytes": 4091077,
+          "remote_bytes": 4091077,
+          "rows": 546,
+          "sha256": "0926ee24949d02ed6748eb75a2611546c34479e30ddc42efd01d6f1681aaa48a"
+        },
+        {
+          "path": "gpqa_experts.csv",
+          "bytes": 26636,
+          "remote_bytes": 26636,
+          "rows": 60,
+          "sha256": "ed1c6864ddfe4c8aaf67b665d9901d36ec4fa8c09f08c5c4e5509865bc41a672"
+        }
+      ],
+      "rows_total": 1252,
+      "bytes_total": 8713057,
+      "prepared_at": "2026-12-14T12:22:58Z"
+    },
+    "ifeval": {
+      "key": "ifeval",
+      "repo_id": "google/IFEval",
+      "repo_url": "https://huggingface.co/datasets/google/IFEval",
+      "sha": "966cd89545d6b6acfd7638bc708b98261ca58e84",
+      "license": "apache-2.0",
+      "note": "IFEval（lm-eval 用 test_split: train）",
+      "raw_dir": "data/raw/ifeval",
+      "files": [
+        {
+          "path": ".gitattributes",
+          "bytes": 2307,
+          "remote_bytes": 2307,
+          "rows": null,
+          "sha256": "f4e703ea6e44bbebe53aceed2a89c11e40b88b7ae130c480c89860ab805ffc8f"
+        },
+        {
+          "path": "README.md",
+          "bytes": 5523,
+          "remote_bytes": 5523,
+          "rows": null,
+          "sha256": "c3e2d7da8286ae27649f526e3153cc72f071c21a6a7702d06f09cef5f9c114f1"
+        },
+        {
+          "path": "ifeval_input_data.jsonl",
+          "bytes": 207111,
+          "remote_bytes": 207111,
+          "rows": 541,
+          "sha256": "6a85310ca8ce15eff755aa08a3a4ff931c7e273e7515ebb3c492ea85fd8288f2"
+        }
+      ],
+      "rows_total": 541,
+      "bytes_total": 214941,
+      "prepared_at": "2026-12-14T12:23:01Z"
+    },
+    "livecodebench_v6": {
+      "key": "livecodebench_v6",
+      "repo_id": "livecodebench/code_generation_lite",
+      "repo_url": "https://huggingface.co/datasets/livecodebench/code_generation_lite",
+      "sha": "0fe84c3912ea0c4d4a78037083943e8f0c4dd505",
+      "license": "cc",
+      "note": "LiveCodeBench release_v6（只做数据，不 clone GitHub 仓库）",
+      "raw_dir": "data/raw/livecodebench_v6",
+      "files": [
+        {
+          "path": ".gitattributes",
+          "bytes": 2594,
+          "remote_bytes": 2594,
+          "rows": null,
+          "sha256": "15c0076a2875434dfb2078bcc5e1deeb9472ca4ee12ded40f3a9c8f9d38efea5"
+        },
+        {
+          "path": "README.md",
+          "bytes": 3390,
+          "remote_bytes": 3390,
+          "rows": null,
+          "sha256": "fbf0df23c9fb430778f037691bd191ece41d49373c0695151d87549b6f45d809"
+        },
+        {
+          "path": "code_generation_lite.py",
+          "bytes": 5013,
+          "remote_bytes": 5013,
+          "rows": null,
+          "sha256": "973e37989fed0f069c8246776e918d0d96600d64a3730cd6242dd76bccf2f7bb"
+        },
+        {
+          "path": "test.jsonl",
+          "bytes": 1252609773,
+          "remote_bytes": 1252609773,
+          "rows": 400,
+          "sha256": "2bd02b38beb48e8c46b5b9987095d999ff38cd8efc255ea5d58974317c48f63f"
+        },
+        {
+          "path": "test2.jsonl",
+          "bytes": 713377060,
+          "remote_bytes": 713377060,
+          "rows": 111,
+          "sha256": "095df7c5daf15f882c51a9deb84085cff1e073495a5dbcf95015a564d485f3a3"
+        },
+        {
+          "path": "test3.jsonl",
+          "bytes": 623360766,
+          "remote_bytes": 623360766,
+          "rows": 101,
+          "sha256": "28ed26cc83363ce3f1fe2d5fad9f8393077beb1907b167a31bd3b32f80801b79"
+        },
+        {
+          "path": "test4.jsonl",
+          "bytes": 1204644685,
+          "remote_bytes": 1204644685,
+          "rows": 101,
+          "sha256": "d711138ddaebfcf5f8ec6a4283ee677298c0f5c5d374a235af92aaf0584510da"
+        },
+        {
+          "path": "test5.jsonl",
+          "bytes": 557699297,
+          "remote_bytes": 557699297,
+          "rows": 167,
+          "sha256": "7f77571c2a6df0c2a72a3277650309f67e01e0008e18117e624633df53f81214"
+        },
+        {
+          "path": "test6.jsonl",
+          "bytes": 134303240,
+          "remote_bytes": 134303240,
+          "rows": 175,
+          "sha256": "bb4c364f71921c4495a6ad15abe1a927350b720009f4933e2e71f8af0f6fd1f5"
+        }
+      ],
+      "rows_total": 1055,
+      "bytes_total": 4486005818,
+      "prepared_at": "2026-12-14T12:23:09Z",
+      "lcb_release": "release_v6"
+    }
+  },
+  "datasets_cache_prime": {
+    "aime25": {
+      "ok": true,
+      "rows": 30
+    },
+    "gpqa": {
+      "ok": true,
+      "rows": 198
+    },
+    "ifeval": {
+      "ok": true,
+      "rows": 541
+    }
+  }
+}
