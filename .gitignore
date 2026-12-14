@@ -1,0 +1,43 @@
+
+# 虚拟环境（体积大、可重建）
+envs
+
+# 数据不入库：数据集本体、HF 缓存、原始快照。
+# 约定：data/ 下除 MANIFEST.md / MANIFEST.json 外全部忽略，
+# 这两个文件是 review 时需要核对的「commit sha + 文件指纹」摘要，故保留入库。
+data/*
+!data/MANIFEST.md
+!data/MANIFEST.json
+config/llm.env
+
+# 运行产物
+*.log
+outputs/
+
+# Python 字节码缓存（运行产物，不入库）
+__pycache__/
+*.pyc
+
+# 评测端点配置：含真实 api_key，只允许本地存在。
+# 入库的是 configs/llm.env.example（占位符版本）。
+# 校验：git check-ignore -v configs/llm.env
+configs/llm.env
+
+# 第三方 vendored 代码（LiveCodeBench / lcb_runner）。**不入库**：
+#   · 体积大，且用 `git clone --depth 1` 一条命令即可重建；
+#   · 本地打了 6 处 patch，提交进来就变成我们要维护一份 fork，违背 vendoring 的初衷。
+# patch 已固化成 patches/livecodebench-local-eval.patch（入库），重建命令见
+# README「第四项基准：LiveCodeBench v6」一节。
+# 校验：git check-ignore -v third_party/LiveCodeBench/lcb_runner/lm_styles.py
+third_party/
+
+# LiveCodeBench 运行产物。
+#   · lcb_runner 用相对路径写 output/<model_repr>/… 与 cache/<model_repr>/…（工作目录
+#     是 third_party/LiveCodeBench，已被上面忽略）；
+#   · scripts/run_lcb.sh 会把 third_party/LiveCodeBench/output 软链到
+#     outputs/lcb/<run_tag>/，产物因此统一落在 outputs/lcb/ 下。
+# 这里显式列出，避免有人直接在仓库根目录跑 lcb_runner 时产物入库。
+outputs/lcb/
+/output/
+/cache/
+

@@ -1,0 +1,38 @@
+# few-env-eval 评测环境锁定版本
+# ---------------------------------------------------------------------------
+# 版本号全部来自实测：`envs/venv-lmeval/bin/pip freeze`（Python 3.10.20）。
+# 只装这些包即可跑「数据校验」与「lm_eval 侧打分」；不需要 torch / transformers
+# / vllm——模型走本地 OpenAI 兼容端点（local-chat-completions）。
+#
+#   python -m pip install -r requirements-eval.txt
+#
+# 注意：envs/venv-lmeval 本身不入库（.gitignore 忽略 envs），换机器用本文件重建。
+
+lm_eval==0.4.13
+datasets==5.2.0
+huggingface_hub==2.7.0
+
+# 下面两个是 lm-eval 0.4.13 的 ifeval 任务在 **import 阶段** 就需要的隐式依赖，
+# 缺失会导致 get_task_dict(['ifeval']) 直接 ModuleNotFoundError：
+#   * immutabledict —— lm_eval/tasks/ifeval/instructions_util.py:23
+#   * langdetect    —— lm_eval/tasks/ifeval/instructions.py:36
+# （pip install lm_eval 不会自动带它们，属于上游遗漏，故在此显式固定）
+langdetect==1.0.9
+immutabledict==4.3.1
+
+# IFEval 打分阶段的句子切分依赖，且 lm-eval 要求 nltk >= 3.9.1（安全公告）。
+# 数据（punkt / punkt_tab）不入库，用 scripts/prepare_data.py 装到 data/nltk_data，
+# 由 scripts/env.sh 里的 NLTK_DATA 指向它——这样断网也能打分。
+nltk==3.10.4
+
+# --- LiveCodeBench v6（第四项基准，scripts/run_lcb.sh）---------------------
+# 说明：lcb_runner 本体是 vendored 到 third_party/（不入库），但它有 2 个顶层硬依赖，
+# 缺失会在 import 阶段直接 ModuleNotFoundError：
+#   * openai  —— lcb_runner/runner/oai_runner.py:6（走 OpenAI 兼容网关，不装本地模型）
+#   * pebble  —— lcb_runner/utils/multiprocess.py:13（base_runner 无条件 import，
+#                即使 --multiprocess 1 也要能 import）
+# 明确**不需要**的（本仓库不装，也不许装）：
+#   torch / vllm / transformers / anthropic —— 见 third_party 里那 2 处「可选导入」patch。
+openai==3.68.0
+pebble==5.2.3
+

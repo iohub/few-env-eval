@@ -1,0 +1,257 @@
+diff --git a/lcb_runner/benchmarks/code_generation.py b/lcb_runner/benchmarks/code_generation.py
+index e2e48a7..4221148 100644
+--- a/lcb_runner/benchmarks/code_generation.py
++++ b/lcb_runner/benchmarks/code_generation.py
+@@ -2,6 +2,8 @@ import json
+ import zlib
+ import pickle
+ import base64
++import os  # [few-env-eval patch: local-jsonl-loader]
++import re  # [few-env-eval patch: local-jsonl-loader]
+ from enum import Enum
+ from datetime import datetime
+ from dataclasses import dataclass
+@@ -121,9 +123,99 @@ class CodeGenerationProblem:
+         }
+ 
+ 
++# --- [few-env-eval patch: local-jsonl-loader] ------------------------------
++# 为什么需要这个 patch：
++#   `load_dataset("livecodebench/code_generation_lite", ..., trust_remote_code=True)`
++#   走的是 HF dataset-script 路径。datasets 5.2.0 已经拒绝执行 dataset script
++#   （`code_generation_lite.py` 会直接报错），而本仓库也不允许联网拉 HF 数据集。
++#   因此允许直接从本地 raw jsonl 取「原始 dict 列表」，**只替换取数这一步**：
++#   之后仍是 `CodeGenerationProblem(**p)` 构造 + 同样的日期过滤，下游（prompt 构造、
++#   生成、评分）零改动。
++#
++# 生效条件（都不设时行为与上游完全一致）：
++#   LCB_LOCAL_DATA_DIR=<dir>  从该目录读 test.jsonl/test2.jsonl…（见 ALLOWED_FILES 语义）
++#   LCB_LIMIT=<N>             只取前 N 题（按文件顺序，不 shuffle），冒烟专用
++#
++# 与 HF dataset script 里 ALLOWED_FILES 的语义保持等价（含 vN / vX_vY 简写），
++# 唯一的区别是不认识的名字直接抛错，而不是静默返回空集合。
++_LCB_ALLOWED_FILES_EXPLICIT = {
++    "release_v1": ["test.jsonl"],
++    "release_v2": ["test.jsonl", "test2.jsonl"],
++    "release_v3": ["test.jsonl", "test2.jsonl", "test3.jsonl"],
++    "release_v4": ["test.jsonl", "test2.jsonl", "test3.jsonl", "test4.jsonl"],
++    "release_v5": [
++        "test.jsonl",
++        "test2.jsonl",
++        "test3.jsonl",
++        "test4.jsonl",
++        "test5.jsonl",
++    ],
++    "release_v6": [
++        "test.jsonl",
++        "test2.jsonl",
++        "test3.jsonl",
++        "test4.jsonl",
++        "test5.jsonl",
++        "test6.jsonl",
++    ],
++}
++_LCB_ALLOWED_FILES_EXPLICIT["release_latest"] = _LCB_ALLOWED_FILES_EXPLICIT["release_v6"]
++
++
++def _local_allowed_files(release_version: str) -> list[str]:
++    if release_version in _LCB_ALLOWED_FILES_EXPLICIT:
++        return list(_LCB_ALLOWED_FILES_EXPLICIT[release_version])
++    m = re.fullmatch(r"v(\d+)", release_version)
++    if m:
++        n = int(m.group(1))
++        return ["test.jsonl" if n == 1 else f"test{n}.jsonl"]
++    m = re.fullmatch(r"v(\d+)_v(\d+)", release_version)
++    if m:
++        lo, hi = int(m.group(1)), int(m.group(2))
++        return ["test.jsonl" if i == 1 else f"test{i}.jsonl" for i in range(lo, hi + 1)]
++    raise ValueError(
++        f"LCB_LOCAL_DATA_DIR 模式下不认识的 release_version={release_version!r}；"
++        f"支持 {sorted(_LCB_ALLOWED_FILES_EXPLICIT)} 以及 vN / vX_vY 简写"
++    )
++
++
++def _read_local_jsonl(local_dir: str, release_version: str, limit: int = 0) -> list[dict]:
++    records: list[dict] = []
++    files = _local_allowed_files(release_version)
++    for name in files:
++        path = os.path.join(local_dir, name)
++        if not os.path.exists(path):
++            raise FileNotFoundError(f"缺少 {path}（release_version={release_version}）")
++        with open(path, "r", encoding="utf-8") as f:
++            for line in f:
++                line = line.strip()
++                if not line:
++                    continue
++                records.append(json.loads(line))
++                if limit and len(records) >= limit:
++                    print(
++                        f"[LCB_LIMIT={limit}] 冒烟模式：只读前 {limit} 题（文件顺序，未 shuffle），"
++                        f"已提前停止读盘（{name}）"
++                    )
++                    return records
++    return records
++# --- [few-env-eval patch: local-jsonl-loader] end --------------------------
++
++
+ def load_code_generation_dataset(release_version="release_v1", start_date=None, end_date=None) -> list[CodeGenerationProblem]:
+-    dataset = load_dataset("livecodebench/code_generation_lite", split="test", version_tag=release_version, trust_remote_code=True)
+-    dataset = [CodeGenerationProblem(**p) for p in dataset]  # type: ignore
++    # [few-env-eval patch: local-jsonl-loader]
++    # 有 LCB_LOCAL_DATA_DIR 时走本地 jsonl（datasets 5.x 不能跑 dataset script）；
++    # 否则完全保留上游行为。
++    local_dir = os.environ.get("LCB_LOCAL_DATA_DIR", "").strip()
++    if local_dir:
++        limit_raw = os.environ.get("LCB_LIMIT", "").strip()
++        limit = int(limit_raw) if limit_raw else 0
++        raw_records = _read_local_jsonl(local_dir, release_version, limit=limit)
++        dataset = [CodeGenerationProblem(**p) for p in raw_records]  # type: ignore
++    else:
++        dataset = load_dataset("livecodebench/code_generation_lite", split="test", version_tag=release_version, trust_remote_code=True)
++        dataset = [CodeGenerationProblem(**p) for p in dataset]  # type: ignore
++
+     if start_date is not None:
+         p_start_date = datetime.strptime(start_date, "%Y-%m-%d")
+         dataset = [e for e in dataset if p_start_date <= e.contest_date]
+diff --git a/lcb_runner/lm_styles.py b/lcb_runner/lm_styles.py
+index d10b211..3eff6ca 100644
+--- a/lcb_runner/lm_styles.py
++++ b/lcb_runner/lm_styles.py
+@@ -861,6 +861,21 @@ LanguageModelList: list[LanguageModel] = [
+         datetime(2024, 4, 1),
+         "https://huggingface.co/agentica-org/DeepCoder-14B-Preview",
+     ),
++    # --- [few-env-eval patch: gateway-model-entry] -------------------------
++    # 本仓库评测的网关模型。model_name 必须与服务端 /models 里的 id 完全一致
++    # （DeepSeek-V4.1-Flash-1017，带 -1017 后缀；少写后缀会被网关静默路由到
++    # 另一个模型）。model_repr 决定 output/ 与 cache/ 的子目录名，用大写便于区分。
++    # style 选 OpenAIChat → runner_utils.build_runner 走 oai_runner.OpenAIRunner
++    # （OpenAI 兼容 /chat/completions，base_url 由 OPENAI_BASE_URL 决定）。
++    # 未对上游任何既有条目做修改。
++    LanguageModel(
++        "DeepSeek-V4.1-Flash-1017",
++        "DEEPSEEK-V4.1-FLASH-1017",
++        LMStyle.OpenAIChat,
++        datetime(2025, 10, 17),
++        link=None,
++    ),
++    # --- [few-env-eval patch: gateway-model-entry] end ---------------------
+ ]
+ 
+ LanguageModelStore: dict[str, LanguageModel] = {
+diff --git a/lcb_runner/prompts/self_repair.py b/lcb_runner/prompts/self_repair.py
+index 21ded04..a976c16 100644
+--- a/lcb_runner/prompts/self_repair.py
++++ b/lcb_runner/prompts/self_repair.py
+@@ -1,6 +1,15 @@
+ import json
+ 
+-from anthropic import HUMAN_PROMPT, AI_PROMPT
++# --- [few-env-eval patch: anthropic-optional] ------------------------------
++# 同 test_output_prediction.py：prompts/__init__.py 无条件 import 本模块，
++# 而本仓库只跑 codegeneration 场景，不需要 anthropic SDK 里的这两个字符串常量
++# （只在第 222 行的 Claude self-repair prompt 里用）。改为可选导入。
++try:
++    from anthropic import HUMAN_PROMPT, AI_PROMPT
++except ImportError:  # pragma: no cover - 无 anthropic 是预期路径
++    HUMAN_PROMPT = None
++    AI_PROMPT = None
++# --- [few-env-eval patch: anthropic-optional] end --------------------------
+ 
+ from lcb_runner.lm_styles import LMStyle
+ 
+diff --git a/lcb_runner/prompts/test_output_prediction.py b/lcb_runner/prompts/test_output_prediction.py
+index 90d8719..6261140 100644
+--- a/lcb_runner/prompts/test_output_prediction.py
++++ b/lcb_runner/prompts/test_output_prediction.py
+@@ -1,6 +1,18 @@
+ import json
+ 
+-from anthropic import HUMAN_PROMPT, AI_PROMPT
++# --- [few-env-eval patch: anthropic-optional] ------------------------------
++# 上游此模块顶层 `from anthropic import HUMAN_PROMPT, AI_PROMPT`，而
++# lcb_runner/prompts/__init__.py 无条件 import 本模块 → 即使只跑 codegeneration
++# 场景也会因缺 anthropic 而 ImportError。这两个常量只在 Claude 的
++# test-output-prediction prompt 里用（第 207-208 行），与 code generation 无关。
++# 与同目录 code_generation.py 的写法保持一致，改为可选导入，避免为一个字符串常量
++# 引入 anthropic SDK。未安装时 HUMAN_PROMPT/AI_PROMPT 为 None。
++try:
++    from anthropic import HUMAN_PROMPT, AI_PROMPT
++except ImportError:  # pragma: no cover - 无 anthropic 是预期路径
++    HUMAN_PROMPT = None
++    AI_PROMPT = None
++# --- [few-env-eval patch: anthropic-optional] end --------------------------
+ 
+ from lcb_runner.lm_styles import LMStyle
+ from lcb_runner.benchmarks import TestOutputPredictionProblem
+diff --git a/lcb_runner/runner/oai_runner.py b/lcb_runner/runner/oai_runner.py
+index 59e2074..4181f4f 100644
+--- a/lcb_runner/runner/oai_runner.py
++++ b/lcb_runner/runner/oai_runner.py
+@@ -45,6 +45,27 @@ class OpenAIRunner(BaseRunner):
+                 # "stop": args.stop, --> stop is only used for base models currently
+             }
+ 
++        # --- [few-env-eval patch: reasoning-effort-passthrough] ------------
++        # 上游只在 LMStyle.OpenAIReason（model_name 里带 "__effort"）时下发
++        # reasoning_effort；本仓库的网关模型是 OpenAIChat，且 CLI 没有对应参数
++        # （build_runner 只转发 args，parser 里也不加新参数以免污染上游）。
++        # 因此从环境变量读：LCB_REASONING_EFFORT=minimal|low|medium|high|max。
++        # 未设置、或显式设为 off/none/false/- 时不下发该字段（便于做 A/B 对比）。
++        #
++        # 为什么要单独可关：reasoning 与 content 共享 max_tokens 预算
++        # （网关实测：预算耗尽时 finish_reason=length 且 content 为空气串），
++        # 而 LiveCodeBench 只取 content 里的代码块 —— 预算不够就是 0 分。
++        _reasoning_effort = os.environ.get("LCB_REASONING_EFFORT", "").strip()
++        if _reasoning_effort and _reasoning_effort.lower() not in {
++            "off",
++            "none",
++            "false",
++            "-",
++            "0",
++        }:
++            self.client_kwargs["reasoning_effort"] = _reasoning_effort
++        # --- [few-env-eval patch: reasoning-effort-passthrough] end --------
++
+     def _run_single(self, prompt: list[dict[str, str]], n: int = 10) -> list[str]:
+         assert isinstance(prompt, list)
+ 
+@@ -76,4 +97,4 @@ class OpenAIRunner(BaseRunner):
+             print(f"Failed to run the model for {prompt}!")
+             print("Exception: ", repr(e))
+             raise e
+-        return [c.message.content for c in response.choices]
++        return [c.message.content or "" for c in response.choices]
+diff --git a/lcb_runner/runner/parser.py b/lcb_runner/runner/parser.py
+index a047fc0..15df007 100644
+--- a/lcb_runner/runner/parser.py
++++ b/lcb_runner/runner/parser.py
+@@ -1,7 +1,17 @@
+ import os
+-import torch
+ import argparse
+ 
++# --- [few-env-eval patch: parser-torch-optional] ---------------------------
++# 上游此处是 `import torch`（顶层），torch 只为下面 tensor_parallel_size=-1 时
++# 调 torch.cuda.device_count() 取默认值，是 vllm 路径专用。本仓库不装 torch/vllm
++# （评测全部走 OpenAI 兼容网关），顶层硬 import 会让 `python -m lcb_runner.runner.main`
++# 在 args 解析前就 ModuleNotFoundError。改为惰性可选导入，未装时按「0 张 GPU」处理。
++try:
++    import torch
++except ImportError:  # pragma: no cover - 无 torch 是预期路径
++    torch = None
++# --- [few-env-eval patch: parser-torch-optional] end -----------------------
++
+ from lcb_runner.utils.scenarios import Scenario
+ 
+ 
+@@ -137,7 +147,8 @@ def get_args():
+     args.stop = args.stop.split(",")
+ 
+     if args.tensor_parallel_size == -1:
+-        args.tensor_parallel_size = torch.cuda.device_count()
++        # [few-env-eval patch: parser-torch-optional] torch 缺失时视为 0 张 GPU
++        args.tensor_parallel_size = torch.cuda.device_count() if torch is not None else 0
+ 
+     if args.multiprocess == -1:
+         args.multiprocess = os.cpu_count()
